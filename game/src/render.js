@@ -30,6 +30,24 @@ function iceLayer() {
   g.fillStyle = bg; g.fillRect(0, 0, W, H);
   g.fillStyle = 'rgba(255,255,255,0.045)';
   for (let i = 0; i < 26; i++) g.fillRect(0, i * 30, W, 1);
+  // Arena stands: rows of spectators above and below the sheet, floodlight glow.
+  const crowdCols = ['#d93a2b','#f2b705','#7fb2d9','#eef6ff','#2e9e63','#e07ab0'];
+  for (const bandY of [140, 568]) {
+    for (let row = 0; row < 3; row++) {
+      for (let i = 0; i < 150; i++) {
+        const cx = 18 + i * 8.4 + (row % 2) * 4, cy = bandY + row * 9;
+        g.fillStyle = crowdCols[Math.floor(rnd() * crowdCols.length)];
+        g.globalAlpha = 0.22 + rnd() * 0.38;
+        g.beginPath(); g.arc(cx, cy, 2.2, 0, 7); g.fill();
+      }
+    }
+  }
+  g.globalAlpha = 1;
+  for (const fx of [240, 640, 1040]) {
+    const glow = g.createRadialGradient(fx, 120, 8, fx, 120, 260);
+    glow.addColorStop(0, 'rgba(255,240,200,0.20)'); glow.addColorStop(1, 'rgba(255,240,200,0)');
+    g.fillStyle = glow; g.fillRect(fx - 260, 0, 520, 420);
+  }
 
   // The sheet itself.
   const ice = g.createLinearGradient(SHEET.x0, SHEET.y0, SHEET.x1, SHEET.y1);
@@ -158,17 +176,18 @@ function drawTrail(g, s) {
 
 function drawStone(g, s, st, t) {
   const team = TEAMS[s.team];
+  const R = STONE_R * 1.18; // drawn a touch larger than physics for readability
   g.save();
   // Soft shadow, offset like arena light from the upper left.
-  g.beginPath(); g.ellipse(s.x + 5, s.y + 8, STONE_R + 2, STONE_R * 0.82, 0, 0, 7);
+  g.beginPath(); g.ellipse(s.x + 5, s.y + 8, R + 2, R * 0.82, 0, 0, 7);
   g.fillStyle = 'rgba(10,35,60,0.30)'; g.fill();
   // Granite body.
-  const body = g.createRadialGradient(s.x - 5, s.y - 6, 3, s.x, s.y, STONE_R + 2);
+  const body = g.createRadialGradient(s.x - 5, s.y - 6, 3, s.x, s.y, R + 2);
   body.addColorStop(0, '#f2f5f7'); body.addColorStop(0.55, '#c3ccd4'); body.addColorStop(1, '#7e8b96');
-  g.beginPath(); g.arc(s.x, s.y, STONE_R, 0, 7); g.fillStyle = body; g.fill();
+  g.beginPath(); g.arc(s.x, s.y, R, 0, 7); g.fillStyle = body; g.fill();
   g.strokeStyle = 'rgba(40,55,70,0.55)'; g.lineWidth = 1.4; g.stroke();
   // Coloured band + handle that rotates with the stone's spin.
-  g.beginPath(); g.arc(s.x, s.y, STONE_R - 3.5, 0, 7);
+  g.beginPath(); g.arc(s.x, s.y, R - 3.5, 0, 7);
   g.strokeStyle = team.color; g.lineWidth = 4.5; g.stroke();
   g.translate(s.x, s.y); g.rotate(s.angle);
   g.fillStyle = team.dark;
@@ -183,7 +202,7 @@ function drawStone(g, s, st, t) {
     g.save();
     g.strokeStyle = '#ffb454'; g.lineWidth = 2.6;
     g.setLineDash([6, 5]); g.lineDashOffset = -t * 22;
-    g.beginPath(); g.arc(s.x, s.y, (STONE_R + 6) * pulse, 0, 7); g.stroke();
+    g.beginPath(); g.arc(s.x, s.y, (R + 6) * pulse, 0, 7); g.stroke();
     g.restore();
   }
 }
@@ -362,27 +381,39 @@ function drawButtons(g, st) {
 
 function drawCover(g, t) {
   g.save();
-  const x = 84, y = 196, w = 470, h = 300;
+  const x = 92, y = 214, w = 408, h = 262;
   g.shadowColor = 'rgba(0,0,0,0.45)'; g.shadowBlur = 34; g.shadowOffsetY = 10;
-  panel(g, x, y, w, h, 22);
+  roundRect(g, x, y, w, h, 22);
+  g.fillStyle = 'rgba(10, 26, 46, 0.88)'; g.fill();
+  g.strokeStyle = 'rgba(255,180,84,0.55)'; g.lineWidth = 1.6; g.stroke();
   g.shadowBlur = 0; g.shadowOffsetY = 0;
   g.textAlign = 'left';
-  g.fillStyle = PALETTE.accent; g.font = '700 15px system-ui, sans-serif';
-  g.fillText('THE ROARING GAME, IN YOUR BROWSER', x + 36, y + 52);
-  g.fillStyle = PALETTE.text; g.font = '800 58px Georgia, serif';
-  g.fillText('Button', x + 34, y + 116);
-  g.fillText('& Broom', x + 34, y + 176);
-  g.font = '500 17px system-ui, sans-serif'; g.fillStyle = PALETTE.muted;
-  g.fillText('Draw to the button. Guard your shot stone.', x + 36, y + 216);
-  g.fillText('Sweep it home — or smash the rival out.', x + 36, y + 242);
-  // Pulsing call to action.
+  g.fillStyle = PALETTE.accent; g.font = '700 14px system-ui, sans-serif';
+  g.fillText('THE ROARING GAME, IN YOUR BROWSER', x + 32, y + 44);
+  g.fillStyle = PALETTE.text; g.font = '800 52px Georgia, serif';
+  g.fillText('Button & Broom', x + 30, y + 100);
+  g.font = '500 16px system-ui, sans-serif'; g.fillStyle = PALETTE.muted;
+  g.fillText('Draw to the button. Guard your shot stone.', x + 32, y + 134);
+  g.fillText('Sweep it home — or smash the rival out.', x + 32, y + 158);
+  // Feature chips: what the duel actually contains.
+  const chips = ['4 ENDS', 'SWEEPING', 'TAKE-OUTS', 'RIVAL AI'];
+  let cx = x + 32;
+  g.font = '800 12px system-ui, sans-serif';
+  for (const chip of chips) {
+    const cw = g.measureText(chip).width + 22;
+    roundRect(g, cx, y + 178, cw, 26, 13);
+    g.fillStyle = 'rgba(127,178,217,0.18)'; g.fill();
+    g.strokeStyle = 'rgba(127,178,217,0.6)'; g.lineWidth = 1; g.stroke();
+    g.fillStyle = '#cfe8f8'; g.textAlign = 'center';
+    g.fillText(chip, cx + cw / 2, y + 195);
+    g.textAlign = 'left';
+    cx += cw + 8;
+  }
   const a = 0.75 + Math.sin(t * 3.2) * 0.25;
   g.globalAlpha = a;
-  g.fillStyle = '#d93a2b';
-  roundRect(g, x + 36, y + 258, 196, 0, 0); // spacer no-op keeps layout honest
-  g.globalAlpha = 1;
   g.fillStyle = PALETTE.accent; g.font = '800 16px system-ui, sans-serif';
-  g.fillText('▶  CLICK TO THROW THE FIRST STONE', x + 36, y + 282);
+  g.fillText('▶  CLICK TO THROW THE FIRST STONE', x + 32, y + 238);
+  g.globalAlpha = 1;
   g.restore();
 }
 
